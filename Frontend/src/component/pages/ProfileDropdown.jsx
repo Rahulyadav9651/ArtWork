@@ -34,7 +34,7 @@ const ProfileDropdown = () => {
   if (!user) return null;
 
   return (
-    <div className="relative" ref={ref} >
+    <div className="relative " ref={ref} >
       {/* Profile Trigger */}
       <button
         type="button"

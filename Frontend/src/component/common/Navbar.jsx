@@ -129,12 +129,17 @@ import {
   Menu,
   X,
   Palette,
+  ImageUp
 } from "lucide-react";
 
 const navlink = [
   { name: "Home", path: "/" },
   { name: "Explore", path: "/explore" },
-  { name: "Artist", path: "/artist" },
+  {
+    name: "Upload",
+    path: "/dashboard/upload-artwork",
+    icon: <ImageUp size={19} className="text-[#d65f27]" />,
+  },
   { name: "Collection", path: "/collection" },
 ];
 
@@ -143,7 +148,7 @@ const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
 //console.log("ds",token)
   return (
-    <header className=" top-0  w-full border-b border-stone-200 bg-[#faf8f4]/95 shadow-sm backdrop-blur-md">
+    <header className="sticky top-0 z-50 w-full border-b border-stone-200 bg-[#faf8f4]/95 shadow-sm backdrop-blur-md">
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
 
         {/* Logo */}
@@ -164,20 +169,21 @@ const Navbar = () => {
         {/* Desktop Navigation */}
         <div className="hidden items-center gap-7 md:flex">
           {navlink.map((link) => (
-            <NavLink
-              key={link.name}
-              to={link.path}
-              className={({ isActive }) =>
-                `border-b-2 pb-1 text-sm font-medium transition ${
-                  isActive
-                    ? "border-[#d65f27] text-[#d65f27]"
-                    : "border-transparent text-stone-600 hover:border-[#d65f27] hover:text-[#d65f27]"
-                }`
-              }
-            >
-              {link.name}
-            </NavLink>
-          ))}
+  <NavLink
+    key={link.name}
+    to={link.path}
+    className={({ isActive }) =>
+      `inline-flex items-center gap-1.5 border-b-2 pb-1 text-sm font-medium transition ${
+        isActive
+          ? "border-[#d65f27] text-[#d65f27]"
+          : "border-transparent text-stone-600 hover:border-[#d65f27] hover:text-[#d65f27]"
+      }`
+    }
+  >
+    {link.name}
+    {link.icon}
+  </NavLink>
+))}
         </div>
 
         {/* Right Actions */}

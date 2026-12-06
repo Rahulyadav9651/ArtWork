@@ -74,10 +74,10 @@ const {artwork}= useSelector((state)=>state. art)
       <p className="text-lg font-medium sm:text-xl">Security</p>
       <p className="text-sm text-[#C9B5D8] sm:text-base">Manage Your password and account security.</p>
 
-      <div className="mt-2.5 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#C9B5D8] bg-[#49335D] sm:w-47">
+      <Link to='/changePassword'  className="mt-2.5 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#C9B5D8] bg-[#49335D] sm:w-47">
         <p className="font-semibold">Change Password</p>
         <ArrowRight />
-      </div>
+      </Link>
     </div>
   </div>
 </div>

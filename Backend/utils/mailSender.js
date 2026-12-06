@@ -31,6 +31,7 @@
 
 
 
+
 import { BrevoClient } from "@getbrevo/brevo";
 
 const brevo = new BrevoClient({
@@ -39,26 +40,50 @@ const brevo = new BrevoClient({
 
 const mailSender = async (email, title, body) => {
   try {
-    const result = await brevo.transactionalEmails.sendTransacEmail({
-      subject: title,
-      htmlContent: body,
-      sender: {
-        name: "Artify",
-        email: process.env.BREVO_FROM_EMAIL,
-      },
-      to: [{ email }],
+    // Validate email content before calling Brevo
+    if (!email || !title || !body?.trim()) {
+      throw new Error(
+        "Missing email, subject, or HTML email content"
+      );
+    }
+
+    if (!process.env.BREVO_FROM_EMAIL) {
+      throw new Error("BREVO_FROM_EMAIL is not configured");
+    }
+
+    const result =
+      await brevo.transactionalEmails.sendTransacEmail({
+        subject: title,
+
+        htmlContent: body,
+
+        textContent: "Thank you for using Artify.",
+
+        sender: {
+          name: "Artify",
+          email: process.env.BREVO_FROM_EMAIL,
+        },
+
+        to: [{ email }],
+      });
+
+    console.log(
+      "Email sent successfully:",
+      result.messageId
+    );
+
+    return result;
+
+  } catch (error) {
+    console.error("Brevo email error:", {
+      statusCode: error.statusCode,
+      message: error.message,
+      body: error.body,
     });
 
-    console.log("Email sent successfully:", result.messageId);
-    return result;
-  } catch (error) {
-    console.error(
-      "Brevo email error:",
-      error.statusCode,
-      error.message
-    );
     throw error;
   }
 };
 
 export default mailSender;
+

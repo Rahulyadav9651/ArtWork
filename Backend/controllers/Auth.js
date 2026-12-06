@@ -8,6 +8,7 @@ import { passwordUpdated } from "../utils/mailTemplate/passwordChange.js";
 import mailSender from "../utils/mailSender.js";
 import Artwork from "../models/artWork.js";
 import Comment from "../models/comment.js";
+import { uploadImageToCloudinary } from "../utils/mailTemplate/imageUploader.js";
 
 
 export const Signup= async (req, res)=>{
@@ -116,14 +117,14 @@ if(!user){
 }
 
 //password validation
-if(bcrypt.compare(password, user.password)){
+if ( await  bcrypt.compare(password, user.password)){
 
     //generate JWT Token
 const token= jwt.sign(
     {email:user.email, id:user._id},
     process.env.JWT_SECRET,
     {
-        expiresIn:"24h"
+        expiresIn:"7d"
     }
 
 )
@@ -259,24 +260,24 @@ const updatedUserDetails= await User.findByIdAndUpdate(
 )
 
 //Send notification Email
+//PENDING
+// try{
+// const emailResponse= await mailSender(
+//     updatedUserDetails.email,
+//     passwordUpdated(updatedUserDetails.email,`Password updated successfully for ${updatedUserDetails.firstName} ${updatedUserDetails.lastName}`)
+// )
+// console.log("Email sent successfully:", emailResponse.response);
+// }
+// catch(error){
 
-try{
-const emailResponse= await mailSender(
-    updatedUserDetails.email,
-    passwordUpdated(updatedUserDetails.email,`Password updated successfully for ${updatedUserDetails.firstName} ${updatedUserDetails.lastName}`)
-)
-console.log("Email sent successfully:", emailResponse.response);
-}
-catch(error){
+// console.error("Error occurred while sending email:", error);
+// 			return res.status(500).json({
+// 				success: false,
+// 				message: "Error occurred while sending email",
+// 				error: error.message,
+// 			});
 
-console.error("Error occurred while sending email:", error);
-			return res.status(500).json({
-				success: false,
-				message: "Error occurred while sending email",
-				error: error.message,
-			});
-
-}
+// }
 
 // Return success response
 		return res.status(200).json(
@@ -414,7 +415,7 @@ export const deleteUser = async (req, res) => {
     // Delete images from Cloudinary
     const cloudinaryResults = await Promise.allSettled(
       imagePublicIds.map((publicId) =>
-        cloudinary.uploader.destroy(publicId)
+        uploadImageToCloudinary.uploader.destroy(publicId)
       )
     );
 
@@ -439,4 +440,8 @@ export const deleteUser = async (req, res) => {
   }
 }
 
+
+// export const newPassword = async(req, res)=>{
+
+// }
 

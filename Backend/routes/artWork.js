@@ -3,7 +3,7 @@ import express from "express";
 const routerArt= express.Router();
 
 
-import { createArtWork,getLatestArt, getArtworksByCategory, editArtWork, getMyArtworks,deleteArtwork, getArtId } from "../controllers/artWork.js";
+import { createArtWork,getLatestArt, getArtworksByCategory, editArtWork, getMyArtworks,deleteArtwork, getArtId ,getArybyArtist} from "../controllers/artWork.js";
 import { auth } from "../middlewere.js/auth.js";
 
 
@@ -22,5 +22,6 @@ routerArt.patch('/artwork/:artworkId',auth,editArtWork);
 routerArt.get('/my-artworks',auth,getMyArtworks);
 routerArt.delete('/delete-art',auth,deleteArtwork);
 routerArt.get('/get-art/:id', getArtId);
+routerArt.get('/get-artist/:id', getArybyArtist)
 
 export default routerArt;

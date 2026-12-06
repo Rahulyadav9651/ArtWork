@@ -11,6 +11,10 @@ import UploadArt from './component/pages/UploadArt'
 import Edit from './component/pages/Edit'
 import EditProfile from './component/Profile/EditProfile'
 //import MyProfile from './component/common/MyProfile'
+import ChangePassword from './component/Profile/ChangePassword'
+import Home from './component/common/Home'
+import PageDetails from './component/common/PageDetails'
+//import UploadArt from './component/pages/UploadArt'
 
 
 function App() {
@@ -28,9 +32,10 @@ function App() {
 <Route path='/dashboard/upload-artwork' element={<UploadArt/>}/>
 <Route path='/dashboard/edit/:id' element={<Edit/>}/>
 <Route path='/profile/editProfile' element={<EditProfile/>}/>
-
-
-
+<Route path='/changePassword' element={<ChangePassword/>}/>
+<Route path='/' element={<Home/>}/>
+<Route path='/pagesDetails/:id' element={<PageDetails/>}/>
+{/* <Route path='/upload' element={<UploadArt/>}/> */}
 </Routes>
 
     </div>

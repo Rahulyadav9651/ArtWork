@@ -9,8 +9,8 @@ import Artwork from "../models/artWork.js";
 export const toggleLike = async (req, res) => {
   try {
     const { id } = req.params;
-    const userId = req.user._id;
-
+    //const userId = req.user._id;
+ const userId = req.user._id;
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({ success: false, message: "Invalid artwork id" });
     }

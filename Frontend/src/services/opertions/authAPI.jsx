@@ -6,14 +6,19 @@ import { setLoading, setToken } from "../../Slices/slice/Auth";
 import { setUser } from "../../Slices/slice/profileSlice";
 
 const {SEND_OTP_API,SIGNUP_API,LOGIN_API,RESET_TOKEN_API,RESETPASSWORD_API, EDITP_PROFILE,
-    DELETE_USER
+    DELETE_USER,CHANGE_PASSWORD
 }= endPoints;
 
 
 export function sendOtp(email,navigate){
 
 return async (dispatch)=>{
-    const toastId= toast.loading(<ImSpinner9/>)
+    const toastId = toast.loading(
+      <ImSpinner9 className="animate-spin text-xl text-[#E85B19]" />,
+      {
+        icon: false,
+      }
+    );
     dispatch(setLoading(true))
     try{
         const response= await apiConnector("POST",SEND_OTP_API,{
@@ -48,7 +53,12 @@ console.log("SENDOTP API ERROR............", error)
 export function Signup(firstName, lastName, email, password, confirmPassword, otp, navigate){
 
     return async(dispatch)=>{
-const toastId= toast.loading(<ImSpinner9/>)
+const toastId = toast.loading(
+  <ImSpinner9 className="animate-spin text-xl text-[#E85B19]" />,
+  {
+    icon: false,
+  }
+);
 dispatch(setLoading(false));
 
 try{
@@ -93,7 +103,12 @@ toast.dismiss(toastId);
 export function login(email, password, navigate){
 
     return async(dispatch)=>{
-        const toastId= toast.loading(<ImSpinner9/>)
+       const toastId = toast.loading(
+         <ImSpinner9 className="animate-spin text-xl text-[#E85B19]" />,
+         {
+           icon: false,
+         }
+       );
         dispatch(setLoading(true));
           try{
             const response= await apiConnector("POST",LOGIN_API,{
@@ -117,12 +132,24 @@ localStorage.setItem("token", JSON.stringify(response.data.token))
 
           }
           catch(error){
-console.log("LOGIN API ERROR............", error)
-      toast.error("Login Failed")
+console.error(
+        "Login Error:",
+        error.response?.data || error
+      );
 
+      toast.error(
+        error.response?.data?.message ||
+        error.message ||
+        "Login Error"
+      );
+
+    
           }
-           dispatch(setLoading(false))
-    toast.dismiss(toastId)
+          finally {
+      dispatch(setLoading(false));
+      toast.dismiss(toastId);
+    }
+           
 
     }
 
@@ -152,7 +179,12 @@ navigate('/')
 export function getPasswordResetToken(email,setEmailSend){
 
     return async(dispatch)=>{
-const toastId= toast.loading(<ImSpinner9/>)
+const toastId = toast.loading(
+  <ImSpinner9 className="animate-spin text-xl text-[#E85B19]" />,
+  {
+    icon: false,
+  }
+);
    dispatch(setLoading(false));
 
    try{
@@ -187,7 +219,12 @@ const toastId= toast.loading(<ImSpinner9/>)
 export function resetPassword(password, confirmPassword, token){
 
     return async(dispatch)=>{
-const toastId= toast.loading(<ImSpinner9/>)
+const toastId = toast.loading(
+  <ImSpinner9 className="animate-spin text-xl text-[#E85B19]" />,
+  {
+    icon: false,
+  }
+);
 dispatch(setLoading(false));
 
 try{
@@ -217,7 +254,12 @@ dispatch(setLoading(false));
 
 export function updateProfile(data, token) {
   return async (dispatch) => {
-    const toastId = toast.loading("Updating profile...");
+    const toastId = toast.loading(
+  <ImSpinner9 className="animate-spin text-xl text-[#E85B19]" />,
+  {
+    icon: false,
+  }
+);
 
     try {
       const response = await apiConnector(
@@ -259,7 +301,12 @@ export function updateProfile(data, token) {
 
 export function deleteAccount(token, navigate) {
   return async (dispatch) => {
-    const toastId = toast.loading("Deleting account...");
+   const toastId = toast.loading(
+  <ImSpinner9 className="animate-spin text-xl text-[#E85B19]" />,
+  {
+    icon: false,
+  }
+);
 
     try {
       const response = await apiConnector(
@@ -297,6 +344,70 @@ localStorage.removeItem("user")
       return false;
 
     } finally {
+      toast.dismiss(toastId);
+    }
+  };
+}
+
+
+export function changePassword(
+  oldPassword,
+  newPassword,
+  confirmPassword,
+  token,
+  navigate
+) {
+  return async (dispatch) => {
+    const toastId = toast.loading(
+  <ImSpinner9 className="animate-spin text-xl text-[#E85B19]" />,
+  {
+    icon: false,
+  }
+);
+
+    dispatch(setLoading(true));
+
+    try {
+      const response = await apiConnector(
+        "POST",
+        CHANGE_PASSWORD,
+        {
+          oldPassword,
+          newPassword,
+          confirmPassword,
+        },
+        {
+          Authorization: `Bearer ${token}`,
+        }
+      );
+
+      console.log("CHANGE_PASSWORD API RESPONSE:", response);
+
+      if (!response.data.success) {
+        throw new Error(
+          response.data.message || "Password update failed"
+        );
+      }
+
+      toast.success("Password changed successfully!");
+
+      navigate("/");
+
+      return true;
+
+    } catch (error) {
+      console.error("PASSWORD CHANGE ERROR:", error);
+
+      toast.error(
+        error.response?.data?.message ||
+        error.message ||
+        "Password change failed"
+      );
+
+      return false;
+
+    } finally {
+      dispatch(setLoading(false));
       toast.dismiss(toastId);
     }
   };

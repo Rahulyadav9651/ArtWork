@@ -5,7 +5,9 @@ const inititalState={
 artwork:[],
 selectedArtwork:null,
 loading:false,
-
+countLike:null,
+data:[],
+commentCount:[],
 }
 
 const artSlice= createSlice({
@@ -17,13 +19,21 @@ reducers:{
     },
     setSelectedArtwork(state, action){
         state.selectedArtwork= action.payload
-    }
-
+    },
+    setLikeCount(state,action){
+       state.countLike= action.payload
+    },
+    setData(state, action){
+        state.data= action.payload
+    },
+    setCommentCount(state, action){
+        state.commentCount=action.payload
+    },
 
 }
 
 })
 
-export const {setArtwork, setSelectedArtwork} = artSlice.actions
+export const {setArtwork, setSelectedArtwork, setLikeCount, setData,setCommentCount} = artSlice.actions
 
 export default artSlice.reducer

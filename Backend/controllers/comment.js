@@ -14,66 +14,69 @@ const formatComment = (c) => ({
 });
 
 
-export const addComment= async(req, res)=>{
 
-try{
+export const addComment = async (req, res) => {
+  try {
+    const { artworkId } = req.params;
+    const { text } = req.body;
+    const userId = req.user._id;
 
-    const {artworkId}= req.params;
-    console.log("md",artworkId)
-const {text}= req.body;
-const userId= req.user._id;
+    
 
-if(!text){
+    if (!text || !text.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Text cannot be empty",
+      });
+    }
 
-    return res.status(400).json({
-        success:false,
-        message:"Text can not be empty"
-    })
-}
+    if (text.length > 500) {
+      return res.status(400).json({
+        success: false,
+        message: "Text cannot be more than 500 characters",
+      });
+    }
 
-if(text.length>500){
+    const artworkExist = await Artwork.findById(artworkId);
 
-    return res.status(400).json({
-        success:false,
-        message:"text can not be more then 500 char."
-    })
-}
+    if (!artworkExist) {
+      return res.status(404).json({
+        success: false,
+        message: "Artwork not found",
+      });
+    }
 
-const artworkExist= await Artwork.findById({_id:artworkId});
-
-if(!artworkExist){
-
-    return res.status(400).json({
-        success:false,
-        message:"ArtWork not found"
-    })
-}
-
-const createComment= await Comment.create({
-    artwork:artworkId,
-    user:userId,
-    text,
-}
-)
-await Comment.populate("user","firstName lastName")
-
-return res.status(201).json({
-      success: true,
-      message: "Comment added",
-      comment: formatComment(Comment),
+    const createComment = await Comment.create({
+      artwork: artworkId,
+      user: userId,
+      text: text.trim(),
     });
 
+    // Populate the newly created comment
+    await createComment.populate(
+      "user",
+      "firstName lastName"
+    );
 
-}
-catch(error){
-console.error("addComment error:", error);
-    return res.status(500).json({ success: false, message: "Failed to add comment" });
+    console.log("DEBUG: Comment Created:", createComment);
 
-}
+    return res.status(201).json({
+      success: true,
+      message: "Comment added successfully",
+      comment: formatComment(createComment),
+    });
 
-}
+  } catch (error) {
+    console.error("========== ADD COMMENT ERROR ==========");
+   
 
-
+    return res.status(500).json({
+      success: false,
+      message: "Failed to add comment",
+      error: error.message,
+    });
+  }
+};
 
 
 
@@ -233,7 +236,7 @@ export const deleteComment = async (req, res) => {
   try {
     const { commentId } = req.params;
     const userId = req.user._id;
-
+console.log("commentId", commentId)
     
 
     // 2. Find the comment

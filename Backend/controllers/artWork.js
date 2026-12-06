@@ -95,7 +95,7 @@ export const getLatestArt = async (req, res)=>{
 
     try{
 
-        const artwork= await Artwork.find().select("title description imageUrl artist tags likes").populate("artist","firstName lastName").sort({createdAt:-1}).lean();
+        const artwork= await Artwork.find().select("title description imageUrl artist tags likes category").populate("artist","firstName lastName").sort({createdAt:-1}).lean();
 
         return res.status(200).json({
             success:true,
@@ -625,8 +625,8 @@ export const getArtId = async (req, res) => {
     }
 
     const art = await Artwork.findById(id).select(
-      "title description category imageUrl artist tags likes"
-    );
+      "title description  category imageUrl artist tags likes"
+    ).populate("artist", "firstName lastName").sort({createdAt:-1}).lean();
 
     if (!art) {
       return res.status(404).json({
@@ -653,4 +653,36 @@ export const getArtId = async (req, res) => {
 
 
 
-;
+export const getArybyArtist = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid artist ID",
+      });
+    }
+
+    const artDetails = await Artwork.find({
+      artist: id,
+    })
+      .select("title imageUrl likes")
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      data: artDetails,
+      message: "Artist artworks fetched successfully",
+    });
+
+  } catch (error) {
+    console.error("GET ART BY ARTIST ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch artist artworks",
+    });
+  }
+};
+

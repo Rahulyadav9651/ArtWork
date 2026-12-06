@@ -6,14 +6,19 @@ import { apiConnector } from "../apiconnector";
 
 
 
-const {CREATE_ART, LATEST_ART,CATEGORY_ART, EDIT_ART,GETMY_ART,DELETE_ART,GETARTBYID}= artWorkendPoints
+const {CREATE_ART, LATEST_ART,CATEGORY_ART, EDIT_ART,GETMY_ART,DELETE_ART,GETARTBYID, GETARTBYARTIST}= artWorkendPoints
 
 
 
 export function myArt(userId, token) {
   //const toastId = toast.loading(<ImSpinner9/>);
   return async (dispatch) => {
-    const toastId = toast.loading(<ImSpinner9/>);
+    const toastId = toast.loading(
+  <ImSpinner9 className="animate-spin text-xl text-[#E85B19]" />,
+  {
+    icon: false,
+  }
+);
     dispatch(setLoading(true));
 
     try {
@@ -65,7 +70,12 @@ export function myArt(userId, token) {
 export function addArtDetails(data, token){
 
   return async (dispatch)=>{
-const toastId= toast.loading(<ImSpinner9/>)
+const toastId = toast.loading(
+  <ImSpinner9 className="animate-spin text-xl text-[#E85B19]" />,
+  {
+    icon: false,
+  }
+);
 dispatch(setLoading(true))
 
 try{
@@ -130,7 +140,12 @@ catch(error){
 
 export function DeleteMyArt(artworkId, token) {
   return async (dispatch) => {
-    const toastId = toast.loading("Deleting artwork...");
+   const toastId = toast.loading(
+  <ImSpinner9 className="animate-spin text-xl text-[#E85B19]" />,
+  {
+    icon: false,
+  }
+);
     dispatch(setLoading(true));
 
   //  console.log("art", artworkId)
@@ -174,7 +189,12 @@ export function DeleteMyArt(artworkId, token) {
 
 export function fetchArtById(id) {
   return async (dispatch) => {
-    const toastId = toast.loading(<ImSpinner9/>);
+   const toastId = toast.loading(
+  <ImSpinner9 className="animate-spin text-xl text-[#E85B19]" />,
+  {
+    icon: false,
+  }
+);
     dispatch(setLoading(true));
 
     try {
@@ -212,7 +232,12 @@ export function fetchArtById(id) {
 
 export function updateArt(id, data, token) {
   return async (dispatch) => {
-    const toastId = toast.loading("Updating artwork...");
+   const toastId = toast.loading(
+  <ImSpinner9 className="animate-spin text-xl text-[#E85B19]" />,
+  {
+    icon: false,
+  }
+);
     dispatch(setLoading(true));
 
     try {
@@ -260,3 +285,135 @@ export function updateArt(id, data, token) {
 
 
 
+
+export function getLatestData() {
+  return async (dispatch) => {
+   
+   
+    try {
+      const response = await apiConnector(
+        "GET",
+        LATEST_ART
+      );
+
+      console.log("FULL API RESPONSE:", response.data);
+      console.log("ARTWORK DATA:", response.data.data);
+
+      if (!response.data.success) {
+        throw new Error(
+          response.data.message || "Artwork fetch failed"
+        );
+      }
+
+      const artworks = response.data.artwork;
+
+     
+      //toast.success("Artworks fetched successfully!");
+
+      return artworks;
+
+    } catch (error) {
+      console.error(
+        "FETCH ART API ERROR:",
+        error.response?.data || error
+      );
+
+      toast.error(
+        error.response?.data?.message ||
+        error.message ||
+        "Artwork fetch failed"
+      );
+
+      return [];
+
+    } 
+  };
+}
+
+
+
+
+export function getArtworkByid(id) {
+  return async (dispatch) => {
+    //const toastId = toast.loading(<ImSpinner9/>);
+    const toastId = toast.loading(
+  <ImSpinner9 className="animate-spin text-xl text-[#E85B19]" />,
+  {
+    icon: false,
+  }
+);
+
+    dispatch(setLoading(true));
+
+    try {
+      const response = await apiConnector(
+        "GET",
+        `${GETARTBYID}/${id}`
+      );
+
+      console.log("API RESPONSE ARTWORK BY ID:", response.data);
+
+      if (!response.data.success) {
+        throw new Error(
+          response.data.message || "Failed to fetch artwork"
+        );
+      }
+
+      //toast.success("Artwork loaded successfully");
+
+      return response.data.data;
+    } catch (error) {
+      console.error(
+        "Fetch Artwork By ID Error:",
+        error.response?.data || error
+      );
+
+      toast.error(
+        error.response?.data?.message ||
+        error.message ||
+        "Unable to fetch artwork"
+      );
+
+      return null;
+    } finally {
+      dispatch(setLoading(false));
+      toast.dismiss(toastId);
+    }
+  };
+}
+
+
+
+
+export function artByArtist(id) {
+  return async (dispatch) => {
+    try {
+      const response = await apiConnector(
+        "GET",
+        `${GETARTBYARTIST}/${id}`
+      );
+
+      console.log("FETCH DATA BY ARTIST:", response.data);
+
+      if (!response.data.success) {
+        throw new Error(response.data.message);
+      }
+
+      return response.data.data || [];
+
+    } catch (error) {
+      console.error(
+        "GET ARTWORK BY ARTIST ERROR:",
+        error.response?.data || error
+      );
+
+      toast.error(
+        error.response?.data?.message ||
+        error.message ||
+        "Unable to fetch artworks"
+      );
+
+      return [];
+    }
+  };
+}

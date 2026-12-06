@@ -13,6 +13,7 @@ export const endPoints={
 
 }
 
+
 export const artWorkendPoints={
 CREATE_ART:BASE_URL+"/create",
 LATEST_ART:BASE_URL+"/latest",
@@ -21,18 +22,24 @@ EDIT_ART:BASE_URL+"/artwork",
 GETMY_ART:BASE_URL+"/my-artworks",
 DELETE_ART:BASE_URL+"/delete-art",
 GETARTBYID:BASE_URL+"/get-art",
+GETARTBYARTIST:BASE_URL+"/get-artist",
 
 }
 
 export const commentEndPoints={
-    ADDCOMMENT_API:BASE_URL+"/add/:artwork",
-    GETCOMMENT_API:BASE_URL+"/comments/:artworkId",
-    UPDATECOMMENT_API:BASE_URL+"/:commentId",
-    DELETECOMMENT_API:BASE_URL+"/delete/:commentID"
+    ADDCOMMENT_API:BASE_URL+"/add",
+    GETCOMMENT_API:BASE_URL+"/comments",
+    UPDATECOMMENT_API:BASE_URL+"/update",
+    DELETECOMMENT_API:BASE_URL+"/delete"
 }
 
-export const LikeEndPoints={
-TOOGLE_API:BASE_URL+"/:id/like",
-LIKECOUNT_API:BASE_URL+"/:id/likes"
+// export const LikeEndPoints={
+// TOOGLE_API:BASE_URL+"/like",
+// LIKECOUNT_API:BASE_URL+"/likes"
 
+// }
+
+export const LikeEndPoints = {
+  TOOGLE_API: `${BASE_URL}/like`,
+  LIKECOUNT_API: `${BASE_URL}/likes`,
 }
