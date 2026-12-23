@@ -6,7 +6,8 @@ import { apiConnector } from "../apiconnector";
 
 
 
-const {CREATE_ART, LATEST_ART,CATEGORY_ART, EDIT_ART,GETMY_ART,DELETE_ART,GETARTBYID, GETARTBYARTIST}= artWorkendPoints
+
+const {CREATE_ART, LATEST_ART,CATEGORY_ART, EDIT_ART,GETMY_ART,DELETE_ART,GETARTBYID, GETARTBYARTIST, GETALLCATEGORY,GETMOSTLIKE, OLDESTART }= artWorkendPoints
 
 
 
@@ -415,5 +416,147 @@ export function artByArtist(id) {
 
       return [];
     }
+  };
+}
+
+
+export function fetchByCategory() {
+  return async (dispatch) => {
+
+
+
+    try {
+      const response = await apiConnector(
+        "GET",
+        GETALLCATEGORY
+      );
+
+      if (!response?.data?.success) {
+        throw new Error(
+          response?.data?.message || "Failed to fetch categories"
+        );
+      }
+
+      return response.data.data;
+
+    } catch (error) {
+      console.error("FETCH_CATEGORY_API ERROR:", error);
+
+      toast.error(
+        error?.response?.data?.message ||
+        error?.message ||
+        "Something went wrong"
+      );
+
+      return [];
+    }
+  };
+}
+
+
+export function categorySearch(category) {
+  return async (dispatch) => {
+   
+   
+
+    try {
+     
+
+      const response = await apiConnector(
+        "GET",
+        CATEGORY_ART,
+        null,
+        null,
+        { category }
+      );
+
+     
+
+      if (!response?.data?.success) {
+        throw new Error(
+          response?.data?.message || "Failed to fetch categories"
+        );
+      }
+
+      
+
+      //toast.dismiss(toastId);
+      return response.data.data;
+
+    } catch (error) {
+      
+
+      toast.error(
+        error?.response?.data?.message ||
+        error?.message ||
+        "Something went wrong"
+      );
+
+      throw error;
+
+    } 
+  };
+}
+
+
+export function mostLike() {
+  return async () => {
+    
+
+    try {
+      const response = await apiConnector("GET", GETMOSTLIKE);
+
+      if (!response.data.success) {
+        throw new Error(
+          response.data.message || "Unable to fetch most liked artworks"
+        );
+      }
+
+      return response.data.data || [];
+
+    } catch (error) {
+      console.error("MOST LIKED ARTWORK ERROR:", error);
+
+      toast.error(
+        error?.response?.data?.message ||
+        error?.message ||
+        "Something went wrong"
+      );
+
+      return [];
+
+    } 
+  };
+}
+
+
+
+export function fetchOldArt() {
+  return async (dispatch) => {
+   
+
+    try {
+      const response = await apiConnector("GET", OLDESTART);
+
+      if (!response.data.success) {
+        throw new Error(
+          response.data.message || "Unable to fetch oldest artworks"
+        );
+      }
+
+      return response.data.data || [];
+
+    } catch (error) {
+      console.error("FETCH OLDEST ART ERROR:", error);
+
+      toast.error(
+        error?.response?.data?.message ||
+        error?.message ||
+        "Something went wrong"
+      );
+
+      return [];
+
+    } 
   };
 }

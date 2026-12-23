@@ -85,7 +85,7 @@ import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
 // import Footer from "./Footer";
-
+  import { TfiCommentsSmiley } from "react-icons/tfi";
 import { setLike } from "../../services/opertions/Likes";
 
 const LatestdataCard = ({ data }) => {
@@ -94,14 +94,16 @@ const LatestdataCard = ({ data }) => {
 
   const { user } = useSelector((state) => state.profile);
   const { token } = useSelector((state) => state.auth);
-
+//const {commentCount}= useSelector((state)=>state.art);
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(
     data?.likes?.length || 0
   );
   const [likeLoading, setLikeLoading] = useState(false);
   const [expanded, setExpanded] = useState(false);
-
+  //const {commentCount}= useSelector((state)=>state.art)
+ 
+//console.log("fds",commentCount)
   // Get artwork likes and initialize the card
   useEffect(() => {
     const likes = data?.likes || [];
@@ -202,6 +204,8 @@ const LatestdataCard = ({ data }) => {
     }
   };
 
+console.log("latestData", data);
+
   return (
     <div className="flex flex-col">
     <div className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#EEE1D4] bg-white transition duration-300 hover:-translate-y-1 hover:shadow-lg">
@@ -253,7 +257,7 @@ const LatestdataCard = ({ data }) => {
             />
           </button>
 
-          <span className="min-w-3 text-sm font-semibold text-[#493B30]">
+          <span  onClick={(e)=>e.stopPropagation()} className="min-w-3 text-sm font-semibold text-[#493B30]">
             {likeCount}
           </span>
         </div>
@@ -300,15 +304,46 @@ const LatestdataCard = ({ data }) => {
 
         {/* Artist */}
         <div className="mt-auto border-t border-[#EEE1D4] pt-3">
-          <p className="font-serif text-lg font-medium text-[#29231F]">
+
+
+          <p className="flex gap-2.5 font-serif text-lg font-medium text-[#29231F] items-center ">
+
+<div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E85B19] font-serif font-semibold text-white">
+  {data?.artist?.image ? (
+    <img
+      src={data.artist.image}
+      alt={`${data?.artist?.firstName || ""} profile`}
+      className="h-full w-full object-cover"
+    />
+  ) : (
+    <span>
+      {data?.artist?.firstName?.[0]}
+      {data?.artist?.lastName?.[0]}
+    </span>
+  )}
+</div>
+      
             {data?.artist?.firstName} {data?.artist?.lastName}
+
+{
+  data.commentsCount > 0 && (
+    <div className="flex items-center gap-1.5 rounded-full bg-[#F9E5D5] px-2.5 py-1 text-lg font-semibold text-[#9B431F] shadow-sm">
+      <TfiCommentsSmiley
+        size={17}
+        className="fill-[#E85B19] text-[#E85B19]"
+      />
+      <span>{data.commentsCount}</span>
+    </div>
+  )
+}
+
           </p>
 
-          <p className="text-sm text-[#82756B]">
+          <p className="text-sm text-[#82756B] mt-1.5">
             Artify Artist
           </p>
         </div>
-
+{/* <p>{commentCount}</p> */}
       </div>
     </div>
 

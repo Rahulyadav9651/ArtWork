@@ -8,6 +8,9 @@ loading:false,
 countLike:null,
 data:[],
 commentCount:[],
+Latestdata:[],
+
+
 }
 
 const artSlice= createSlice({
@@ -29,11 +32,13 @@ reducers:{
     setCommentCount(state, action){
         state.commentCount=action.payload
     },
-
+setLatestdata(state, action){
+state.Latestdata= action.payload
+}
 }
 
 })
 
-export const {setArtwork, setSelectedArtwork, setLikeCount, setData,setCommentCount} = artSlice.actions
+export const {setArtwork, setSelectedArtwork, setLikeCount, setData,setCommentCount, setLatestdata} = artSlice.actions
 
 export default artSlice.reducer

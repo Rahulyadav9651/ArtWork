@@ -9,6 +9,8 @@ import mailSender from "../utils/mailSender.js";
 import Artwork from "../models/artWork.js";
 import Comment from "../models/comment.js";
 import { uploadImageToCloudinary } from "../utils/mailTemplate/imageUploader.js";
+import artWork from "../models/artWork.js";
+import { cloudinary } from "../config/cloudinary.js";
 
 
 export const Signup= async (req, res)=>{
@@ -68,7 +70,7 @@ const user= await User.create({
     lastName,
     email,
     password:hashPassword,
-    image:`https://api.dicebear.com/5.x/initials/svg?seed=${firstName} ${lastName}`
+    // image:`https://api.dicebear.com/5.x/initials/svg?seed=${firstName} ${lastName}`
 
 })
 
@@ -445,3 +447,189 @@ export const deleteUser = async (req, res) => {
 
 // }
 
+
+
+
+export const imageUpload = async (req, res) => {
+  try {
+    // Check if image exists
+    const img = req.files?.img;
+const userid= req.user._id;
+
+    if (!img) {
+      return res.status(400).json({
+        success: false,
+        message: "Image is required",
+      });
+    }
+
+      // Find user
+    const userImage = await User.findById(userid);
+
+    if (!userImage) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    // Check if user already has an image
+    if (userImage.image) {
+      return res.status(400).json({
+        success: false,
+        message: "You have already uploaded a profile image. Delete it first.",
+      });
+    }
+
+
+    // Upload image to Cloudinary
+    const uploadedImage = await uploadImageToCloudinary(
+      img,
+      process.env.FOLDER_NAME || "artify/artworks",
+      1200,
+      "auto"
+    );
+
+    
+
+     const userImg = await User.findByIdAndUpdate(
+            userid,
+            {
+                image: uploadedImage.secure_url,
+                imagePublicId: uploadedImage.public_id,
+            },
+            { new: true, runValidators: true }
+        ).select("-password");
+
+    return res.status(201).json({
+      success: true,
+      message: "Image uploaded successfully",
+      data: userImg,
+    });
+
+  } catch (error) {
+    console.error("Image upload Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Could not upload image. Please try again",
+    });
+  }
+};
+
+
+
+export const removeImg = async (req, res) => {
+    try {
+        const userId = req.user?._id;
+
+        if (!userId) {
+            return res.status(401).json({
+                success: false,
+                message: "User authentication required",
+            });
+        }
+
+        // Find user
+        const user = await User.findById(userId);
+
+        if (!user || !user.imagePublicId) {
+            return res.status(404).json({
+                success: false,
+                message: "Profile image not found",
+            });
+        }
+
+        // Delete image from Cloudinary
+        try {
+            await cloudinary.uploader.destroy(user.imagePublicId);
+        } catch (cloudError) {
+            console.error(
+                "Cloudinary delete failed:",
+                cloudError.message
+            );
+
+            return res.status(500).json({
+                success: false,
+                message: "Failed to delete image from Cloudinary",
+            });
+        }
+
+        // Remove image details from user document
+        user.image = "";
+        user.imagePublicId = "";
+
+        await user.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "Profile image deleted successfully",
+        });
+
+    } catch (error) {
+        console.error("Remove Image Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: error.message || "Could not delete profile image",
+        });
+    }
+};
+
+
+
+export const getTopTenArtists = async (req, res) => {
+  try {
+    const artists = await Artwork.aggregate([
+      // Group artworks by artist
+      {
+        $group: {
+          _id: "$artist",
+          artworkCount: { $sum: 1 },
+        },
+      },
+
+      // Highest artwork count first
+      {
+        $sort: {
+          artworkCount: -1,
+        },
+      },
+
+      // Get only top 10 artists
+      {
+        $limit: 10,
+      },
+    ]);
+
+    // Populate artist details
+    const populatedArtists = await Artwork.populate(artists, {
+      path: "_id",
+      model: User,
+      select: "firstName lastName image",
+    });
+
+    const result = populatedArtists
+      .filter((artist) => artist._id)
+      .map((artist) => ({
+        artistId: artist._id._id,
+        artistName: `${artist._id.firstName || ""} ${artist._id.lastName || ""}`.trim(),
+        image: artist._id.image || "",
+        artworkCount: artist.artworkCount,
+      }));
+
+    return res.status(200).json({
+      success: true,
+      message: "Top 10 artists fetched successfully",
+      data: result,
+    });
+
+  } catch (error) {
+    console.error("GET TOP ARTISTS ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch top artists",
+    });
+  }
+};

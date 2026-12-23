@@ -6,7 +6,7 @@ import { setLoading, setToken } from "../../Slices/slice/Auth";
 import { setUser } from "../../Slices/slice/profileSlice";
 
 const {SEND_OTP_API,SIGNUP_API,LOGIN_API,RESET_TOKEN_API,RESETPASSWORD_API, EDITP_PROFILE,
-    DELETE_USER,CHANGE_PASSWORD
+    DELETE_USER,CHANGE_PASSWORD, IMG_USER,USER_IMG_REMOVE, TOP_ARTIST
 }= endPoints;
 
 
@@ -409,6 +409,140 @@ export function changePassword(
     } finally {
       dispatch(setLoading(false));
       toast.dismiss(toastId);
+    }
+  };
+}
+
+
+
+export function userImg(img, token) {
+  return async (dispatch) => {
+    const toastId = toast.loading(
+      <ImSpinner9 className="animate-spin text-xl text-[#E85B19]" />,
+      {
+        icon: false,
+      }
+    );
+
+    try {
+      // Create FormData
+      const formData = new FormData();
+      formData.append("img", img);
+
+      const response = await apiConnector(
+        "PUT",
+        IMG_USER,
+        formData,
+        {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "multipart/form-data",
+        }
+      );
+
+      if (!response.data.success) {
+        throw new Error(response.data.message);
+      }
+
+      toast.success("Profile image updated successfully!");
+
+      // Dispatch if you want to update Redux state
+      // dispatch(setUserImage(response.data.data.imageUrl));
+
+      return response.data;
+
+    } catch (error) {
+      console.error("Image upload error:", error);
+
+      toast.error(
+        error.response?.data?.message ||
+        "Image could not be uploaded"
+      );
+
+    } finally {
+      toast.dismiss(toastId);
+    }
+  };
+}
+
+
+
+
+
+
+
+export function deleteUserImg(token) {
+    return async (dispatch) => {
+        const toastId = toast.loading(
+            <ImSpinner9 className="animate-spin text-xl text-[#E85B19]" />,
+            { icon: false }
+        );
+
+        try {
+            const response = await apiConnector(
+                "DELETE",
+                USER_IMG_REMOVE,
+                null,
+                {
+                    Authorization: `Bearer ${token}`,
+                }
+            );
+
+            if (!response?.data?.success) {
+                throw new Error(
+                    response?.data?.message || "Failed to delete profile image"
+                );
+            }
+
+            toast.success("Profile image deleted successfully!");
+
+            return response.data;
+
+        } catch (error) {
+            console.error("DELETE IMAGE API ERROR:", error);
+
+            toast.error(
+                error?.response?.data?.message ||
+                error?.message ||
+                "Image could not be deleted"
+            );
+
+            throw error;
+
+        } finally {
+            toast.dismiss(toastId);
+        }
+    };
+}
+
+
+
+
+export function topArtist() {
+  return async (dispatch) => {
+    try {
+      const response = await apiConnector("GET", TOP_ARTIST);
+
+      if (!response.data.success) {
+        throw new Error(
+          response.data.message || "Unable to fetch top artists"
+        );
+      }
+
+      return response.data.data || [];
+
+    } catch (error) {
+      console.error(
+        "TOP ARTIST FETCH ERROR:",
+        error.response?.data || error
+      );
+
+      toast.error(
+        error.response?.data?.message ||
+        error.message ||
+        "Unable to fetch top artists"
+      );
+
+      return [];
     }
   };
 }

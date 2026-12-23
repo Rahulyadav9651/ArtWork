@@ -9,7 +9,10 @@ export const endPoints={
     RESET_TOKEN_API:BASE_URL+"/reset-password-token",
     RESETPASSWORD_API:BASE_URL+"/reset-password",
     EDITP_PROFILE:BASE_URL+"/edit-profile",
-    DELETE_USER:BASE_URL+"/delete-account"
+    DELETE_USER:BASE_URL+"/delete-account",
+    IMG_USER:BASE_URL+"/user/image",
+    USER_IMG_REMOVE:BASE_URL+"/user/remove",
+    TOP_ARTIST:BASE_URL+"/top-artists"
 
 }
 
@@ -23,6 +26,9 @@ GETMY_ART:BASE_URL+"/my-artworks",
 DELETE_ART:BASE_URL+"/delete-art",
 GETARTBYID:BASE_URL+"/get-art",
 GETARTBYARTIST:BASE_URL+"/get-artist",
+GETALLCATEGORY:BASE_URL+"/fetchAllCategory",
+GETMOSTLIKE:BASE_URL+"/artwork/most-liked",
+OLDESTART:BASE_URL+"/artwork/oldest",
 
 }
 

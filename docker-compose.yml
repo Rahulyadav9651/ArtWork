@@ -1,0 +1,41 @@
+
+services:
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+
+    container_name: artify-backend
+
+    restart: unless-stopped
+
+    env_file:
+      - ./backend/.env.production
+
+    expose:
+      - "4000"
+
+    networks:
+      - artify-network
+
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+
+    container_name: artify-frontend
+
+    restart: unless-stopped
+
+    depends_on:
+      - backend
+
+    ports:
+      - "8080:80"
+
+    networks:
+      - artify-network
+
+networks:
+  artify-network:
+    driver: bridge

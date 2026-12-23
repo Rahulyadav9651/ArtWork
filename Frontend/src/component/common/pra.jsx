@@ -666,721 +666,140 @@
 
 
 
+import { useRef, useState } from "react";
+import { Camera, Upload, Trash2 } from "lucide-react";
 
+function ProfileImageUpload() {
+    const fileRef = useRef(null);
+    const [image, setImage] = useState(null);
 
-import React, { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  Bookmark,
-  CalendarDays,
-  CheckCircle2,
-  ChevronDown,
-  Eye,
-  Heart,
-  Maximize2,
-  MessageCircle,
-  Palette,
-  Send,
-  Share2,
-  Star,
-  X,
-} from "lucide-react";
+    const handleImageChange = (e) => {
+        const file = e.target.files?.[0];
 
-const ArtworkDetails = ({
-  artwork,
-  relatedArtworks = [],
-  comments: initialComments = [],
-  onLike,
-  onComment,
-  onFollow,
-  onArtworkClick,
-  currentUser,
-}) => {
-  const navigate = useNavigate();
+        if (!file) return;
 
-  const [activeImage, setActiveImage] = useState(0);
-  const [showFullImage, setShowFullImage] = useState(false);
-  const [liked, setLiked] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [following, setFollowing] = useState(false);
-  const [commentText, setCommentText] = useState("");
-  const [comments, setComments] = useState(initialComments);
-  const [sortOrder, setSortOrder] = useState("latest");
-  const [showAllDescription, setShowAllDescription] = useState(false);
+        const allowedTypes = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ];
 
-  if (!artwork) {
-    return (
-      <div className="min-h-screen bg-[#FCF8F1] flex items-center justify-center">
-        <p className="text-[#74675D]">Artwork not found.</p>
-      </div>
-    );
-  }
-
-  const artist = artwork.artist || {};
-
-  const artistName =
-    `${artist.firstName || ""} ${artist.lastName || ""}`.trim() ||
-    "Unknown Artist";
-
-  // Support normal tags and nested/stringified tag values.
-  const tags = useMemo(() => {
-    const rawTags = Array.isArray(artwork.tags)
-      ? artwork.tags
-      : typeof artwork.tags === "string"
-      ? [artwork.tags]
-      : [];
-
-    return rawTags
-      .flat(Infinity)
-      .map((tag) => {
-        let value = String(tag).replace(/["[\]]/g, "").trim();
-
-        // Handle a tag that itself contains a JSON array.
-        try {
-          const parsed = JSON.parse(value);
-          if (Array.isArray(parsed)) return parsed;
-        } catch {
-          // It is already a normal tag.
+        if (!allowedTypes.includes(file.type)) {
+            alert("Please select JPG, PNG or WebP image.");
+            return;
         }
 
-        return value;
-      })
-      .flat(Infinity)
-      .filter(Boolean);
-  }, [artwork.tags]);
+        if (file.size > 5 * 1024 * 1024) {
+            alert("Image size must be below 5 MB.");
+            return;
+        }
 
-  const galleryImages = useMemo(() => {
-    const images = [
-      artwork.imageUrl,
-      ...(Array.isArray(artwork.galleryImages)
-        ? artwork.galleryImages
-        : []),
-    ];
-
-    return [...new Set(images.filter(Boolean))];
-  }, [artwork.imageUrl, artwork.galleryImages]);
-
-  const likeCount = Array.isArray(artwork.likes)
-    ? artwork.likes.length
-    : Number(artwork.likes || 0);
-
-  const commentCount = comments.length || artwork.commentCount || 0;
-
-  const sortedComments = [...comments].sort((a, b) => {
-    const dateA = new Date(a.createdAt || 0).getTime();
-    const dateB = new Date(b.createdAt || 0).getTime();
-
-    return sortOrder === "latest" ? dateB - dateA : dateA - dateB;
-  });
-
-  const handleLike = async () => {
-    const nextLiked = !liked;
-    setLiked(nextLiked);
-
-    try {
-      await onLike?.(artwork._id, nextLiked);
-    } catch (error) {
-      setLiked(!nextLiked);
-      console.error("Like failed:", error);
-    }
-  };
-
-  const handleComment = async (e) => {
-    e.preventDefault();
-
-    if (!commentText.trim()) return;
-
-    const newComment = {
-      _id: Date.now().toString(),
-      text: commentText.trim(),
-      content: commentText.trim(),
-      user: currentUser || {},
-      createdAt: new Date().toISOString(),
+        setImage(URL.createObjectURL(file));
     };
 
-    try {
-      await onComment?.(artwork._id, commentText.trim());
-      setComments((prev) => [newComment, ...prev]);
-      setCommentText("");
-    } catch (error) {
-      console.error("Comment failed:", error);
-    }
-  };
+    const handleRemove = () => {
+        if (image) URL.revokeObjectURL(image);
+        setImage(null);
 
-  const handleShare = async () => {
-    const url = window.location.href;
+        if (fileRef.current) {
+            fileRef.current.value = "";
+        }
+    };
 
-    try {
-      if (navigator.share) {
-        await navigator.share({
-          title: artwork.title,
-          url,
-        });
-      } else {
-        await navigator.clipboard.writeText(url);
-        alert("Artwork link copied!");
-      }
-    } catch (error) {
-      if (error.name !== "AbortError") {
-        console.error("Share failed:", error);
-      }
-    }
-  };
+    return (
+        <div className="flex flex-col md:flex-row items-center gap-8
+            rounded-2xl bg-[#1D1A2B] p-6 md:p-8
+            border border-[#30283F]">
 
-  const handleFollow = async () => {
-    const nextFollowing = !following;
-    setFollowing(nextFollowing);
-
-    try {
-      await onFollow?.(artist._id, nextFollowing);
-    } catch (error) {
-      setFollowing(!nextFollowing);
-      console.error("Follow failed:", error);
-    }
-  };
-
-  const getCommentUser = (comment) =>
-    comment.user || comment.author || {};
-
-  const getCommentText = (comment) =>
-    comment.text || comment.content || "";
-
-  const getInitials = (name) =>
-    name
-      .split(" ")
-      .map((part) => part[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase();
-
-  const formatDate = (date) => {
-    if (!date) return "Recently";
-
-    const days = Math.floor(
-      (Date.now() - new Date(date).getTime()) / 86400000
-    );
-
-    if (days <= 0) return "Today";
-    if (days === 1) return "1 day ago";
-    if (days < 30) return `${days} days ago`;
-
-    return new Date(date).toLocaleDateString();
-  };
-
-  const handleRelatedClick = (item) => {
-    if (onArtworkClick) {
-      onArtworkClick(item);
-    } else if (item._id) {
-      navigate(`/artwork/${item._id}`);
-    }
-  };
-
-  return (
-    <div className="min-h-screen bg-[#FCF8F1] text-[#29231F]">
-      {/* Navbar */}
-      <nav className="sticky top-0 z-30 border-b border-[#F0DFD1] bg-[#FCF8F1]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-5 px-5 py-4 lg:px-10">
-          <div
-            onClick={() => navigate("/")}
-            className="flex cursor-pointer items-center gap-2"
-          >
-            <Palette size={34} className="text-[#E85B19]" />
-            <span className="font-serif text-3xl font-bold text-[#512D22]">
-              Artify
-            </span>
-          </div>
-
-          <div className="hidden items-center gap-8 font-medium md:flex">
-            <button onClick={() => navigate("/")}>Home</button>
-            <button onClick={() => navigate("/explore")}>Explore</button>
-            <button onClick={() => navigate("/upload")}>Upload</button>
-            <button onClick={() => navigate("/leaderboard")}>
-              Leaderboard
-            </button>
-          </div>
-
-          <div className="hidden items-center gap-3 rounded-full border border-[#F0DFD1] bg-white/70 px-4 py-3 md:flex">
-            <span className="text-[#82756B]">⌕</span>
-            <input
-              placeholder="Search artworks..."
-              className="w-44 bg-transparent text-sm outline-none"
-            />
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button className="relative rounded-full p-2 hover:bg-[#FCEBDD]">
-              <span className="text-xl">♧</span>
-              <span className="absolute right-0 top-0 flex h-4 w-4 items-center justify-center rounded-full bg-[#E85B19] text-[10px] text-white">
-                2
-              </span>
-            </button>
-
-            {currentUser?.profileImage ? (
-              <img
-                src={currentUser.profileImage}
-                alt="Profile"
-                className="h-10 w-10 rounded-full object-cover"
-              />
-            ) : (
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F5D7C1] font-semibold text-[#A7471D]">
-                {getInitials(
-                  `${currentUser?.firstName || "A"} ${
-                    currentUser?.lastName || "U"
-                  }`
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      </nav>
-
-      <main className="mx-auto max-w-[1500px] px-5 py-7 lg:px-10">
-        {/* Back button */}
-        <button
-          onClick={() => navigate(-1)}
-          className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#E85B19] bg-white px-5 py-2.5 text-sm font-semibold text-[#E85B19] transition hover:bg-[#E85B19] hover:text-white"
-        >
-          <ArrowLeft size={17} />
-          Back to Explore
-        </button>
-
-        {/* Main artwork and details */}
-        <section className="grid grid-cols-1 gap-8 xl:grid-cols-2">
-          {/* Left: Artwork gallery */}
-          <div className="min-w-0">
-            <div className="group relative overflow-hidden rounded-2xl bg-white shadow-sm">
-              {galleryImages.length > 0 ? (
+            {/* Profile Image */}
+            <div className="relative shrink-0">
                 <img
-                  src={galleryImages[activeImage]}
-                  alt={artwork.title}
-                  className="h-[350px] w-full cursor-zoom-in object-contain sm:h-[480px] lg:h-[540px]"
-                  onClick={() => setShowFullImage(true)}
+                    src={image || "/default-avatar.png"}
+                    alt="Profile"
+                    className="w-32 h-32 rounded-full object-cover
+                    border-4 border-[#C9A5DC]"
                 />
-              ) : (
-                <div className="flex h-[350px] items-center justify-center text-[#82756B] sm:h-[480px]">
-                  No artwork image available
-                </div>
-              )}
-
-              <button
-                onClick={() => setShowFullImage(true)}
-                className="absolute right-4 top-4 rounded-full bg-[#29231F]/70 p-3 text-white transition hover:bg-[#E85B19]"
-                aria-label="View full image"
-              >
-                <Maximize2 size={20} />
-              </button>
-            </div>
-
-            {/* Thumbnail gallery */}
-            {galleryImages.length > 1 && (
-              <div className="mt-4 flex items-center justify-center gap-3">
-                <button
-                  onClick={() =>
-                    setActiveImage(
-                      (prev) =>
-                        (prev - 1 + galleryImages.length) %
-                        galleryImages.length
-                    )
-                  }
-                  className="rounded-full border border-[#F0DFD1] bg-white p-3 hover:text-[#E85B19]"
-                  aria-label="Previous image"
-                >
-                  <ArrowLeft size={19} />
-                </button>
-
-                <div className="flex flex-1 gap-3 overflow-x-auto py-1">
-                  {galleryImages.map((image, index) => (
-                    <button
-                      key={`${image}-${index}`}
-                      onClick={() => setActiveImage(index)}
-                      className={`h-20 w-24 flex-shrink-0 overflow-hidden rounded-xl border-2 transition sm:h-24 sm:w-32 ${
-                        activeImage === index
-                          ? "border-[#E85B19] p-0.5"
-                          : "border-transparent"
-                      }`}
-                    >
-                      <img
-                        src={image}
-                        alt={`Artwork view ${index + 1}`}
-                        className="h-full w-full rounded-lg object-cover"
-                      />
-                    </button>
-                  ))}
-                </div>
 
                 <button
-                  onClick={() =>
-                    setActiveImage(
-                      (prev) => (prev + 1) % galleryImages.length
-                    )
-                  }
-                  className="rounded-full border border-[#F0DFD1] bg-white p-3 hover:text-[#E85B19]"
-                  aria-label="Next image"
+                    type="button"
+                    onClick={() => fileRef.current?.click()}
+                    className="absolute bottom-0 right-0
+                    flex h-11 w-11 items-center justify-center
+                    rounded-full bg-[#C9A5DC] text-[#251F33]
+                    hover:bg-[#B78ACF] transition"
                 >
-                  <ArrowRight size={19} />
+                    <Camera size={21} />
                 </button>
-              </div>
-            )}
-          </div>
 
-          {/* Right: Artwork information */}
-          <div className="min-w-0">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#FFE6CE] px-4 py-2 text-sm font-semibold text-[#D94D12]">
-              <Star size={16} fill="currentColor" />
-              {artwork.category || "Digital Artwork"}
-            </div>
-
-            <h1 className="font-serif text-4xl font-bold tracking-tight text-[#211C1A] sm:text-5xl">
-              {artwork.title || "Untitled Artwork"}
-            </h1>
-
-            <div className="mt-3 h-1 w-12 rounded-full bg-[#E85B19]" />
-
-            <div className="mt-5">
-              <p className="whitespace-pre-line text-base leading-7 text-[#59483F] sm:text-lg">
-                {showAllDescription
-                  ? artwork.description
-                  : (artwork.description || "").split(/\s+/).length > 45
-                  ? (artwork.description || "")
-                      .split(/\s+/)
-                      .slice(0, 45)
-                      .join(" ") + "..."
-                  : artwork.description || "No description available."}
-              </p>
-
-              {(artwork.description || "").split(/\s+/).length > 45 && (
-                <button
-                  onClick={() =>
-                    setShowAllDescription((prev) => !prev)
-                  }
-                  className="mt-2 flex items-center gap-1 text-sm font-semibold text-[#E85B19] hover:underline"
-                >
-                  {showAllDescription ? "Read Less" : "Read More"}
-                  <ChevronDown
-                    size={16}
-                    className={showAllDescription ? "rotate-180" : ""}
-                  />
-                </button>
-              )}
-            </div>
-
-            {/* Tags */}
-            {tags.length > 0 && (
-              <div className="mt-5 flex flex-wrap gap-2">
-                {tags.map((tag, index) => (
-                  <span
-                    key={`${tag}-${index}`}
-                    className="rounded-full bg-[#FFE8D2] px-4 py-2 text-sm font-medium text-[#C84618]"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            )}
-
-            {/* Artist card */}
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#FDEBD9] p-4">
-              <div className="flex items-center gap-3">
-                {artist.profileImage ? (
-                  <img
-                    src={artist.profileImage}
-                    alt={artistName}
-                    className="h-16 w-16 rounded-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#EAC5A8] font-semibold text-[#873E20]">
-                    {getInitials(artistName)}
-                  </div>
-                )}
-
-                <div>
-                  <h3 className="font-serif text-lg font-bold">
-                    {artistName}
-                  </h3>
-                  <p className="text-sm text-[#74675D]">
-                    Visual Artist
-                  </p>
-                </div>
-
-                <CheckCircle2
-                  size={18}
-                  className="text-blue-500"
+                <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handleImageChange}
+                    className="hidden"
                 />
-              </div>
-
-              <button
-                onClick={() =>
-                  artist._id && navigate(`/artist/${artist._id}`)
-                }
-                className="rounded-full border border-[#E85B19] bg-white px-5 py-2.5 font-semibold text-[#E85B19] transition hover:bg-[#E85B19] hover:text-white"
-              >
-                View Profile <ArrowUpRight className="ml-1 inline" size={16} />
-              </button>
             </div>
 
-            {/* Engagement actions */}
-            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <button
-                onClick={handleLike}
-                className={`flex items-center justify-center gap-2 rounded-full px-4 py-3 font-semibold transition ${
-                  liked
-                    ? "bg-[#C84618] text-white"
-                    : "bg-[#ED5B0B] text-white hover:bg-[#C84618]"
-                }`}
-              >
-                <Heart size={21} fill={liked ? "white" : "none"} />
-                {likeCount + (liked ? 1 : 0)} Like
-              </button>
+            {/* User Details */}
+            <div className="flex-1 text-center md:text-left">
+                <h2 className="text-3xl font-bold text-[#F5F0FA]">
+                    Rahul Yadav
+                </h2>
 
-              <button
-                onClick={() =>
-                  document
-                    .getElementById("comments")
-                    ?.scrollIntoView({ behavior: "smooth" })
-                }
-                className="flex items-center justify-center gap-2 rounded-full border border-[#F0DFD1] bg-white px-3 py-3 font-semibold shadow-sm hover:border-[#E85B19]"
-              >
-                <MessageCircle size={21} />
-                {commentCount} Comment
-              </button>
-
-              <button
-                onClick={handleShare}
-                className="flex items-center justify-center rounded-full border border-[#F0DFD1] bg-white p-3 shadow-sm hover:text-[#E85B19]"
-                aria-label="Share artwork"
-              >
-                <Share2 size={21} />
-              </button>
-
-              <button
-                onClick={() => setSaved((prev) => !prev)}
-                className={`flex items-center justify-center rounded-full border border-[#F0DFD1] bg-white p-3 shadow-sm ${
-                  saved ? "text-[#E85B19]" : "text-[#59483F]"
-                }`}
-                aria-label="Save artwork"
-              >
-                <Bookmark size={21} fill={saved ? "currentColor" : "none"} />
-              </button>
-            </div>
-
-            {/* Artwork metadata */}
-            <div className="mt-5 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-[#EEDFD3] pt-4 text-sm text-[#74675D]">
-              <span className="flex items-center gap-2">
-                <CalendarDays size={19} />
-                Uploaded {formatDate(artwork.createdAt)}
-              </span>
-
-              <span className="flex items-center gap-2">
-                <Eye size={20} />
-                {artwork.views || 0} Views
-              </span>
-            </div>
-
-            
-          </div>
-        </section>
-
-        {/* Comments and related artworks */}
-        <section className="mt-9 grid grid-cols-1 items-start gap-5 xl:grid-cols-[2fr_1fr]">
-          {/* Comments */}
-          <div
-            id="comments"
-            className="rounded-2xl border border-[#F0DFD1] bg-white p-5 shadow-sm sm:p-7"
-          >
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="flex items-center gap-3 font-serif text-2xl font-bold">
-                <MessageCircle className="text-[#E85B19]" />
-                Comments ({commentCount})
-              </h2>
-
-              <select
-                value={sortOrder}
-                onChange={(e) => setSortOrder(e.target.value)}
-                className="rounded-full border border-[#F0DFD1] bg-white px-4 py-2 text-sm outline-none focus:border-[#E85B19]"
-              >
-                <option value="latest">Sort by: Latest</option>
-                <option value="oldest">Sort by: Oldest</option>
-              </select>
-            </div>
-
-            {/* Add comment */}
-            <form
-              onSubmit={handleComment}
-              className="flex flex-wrap items-center gap-3 border-b border-[#F0DFD1] pb-5"
-            >
-              {currentUser?.profileImage ? (
-                <img
-                  src={currentUser.profileImage}
-                  alt="Your profile"
-                  className="h-11 w-11 rounded-full object-cover"
-                />
-              ) : (
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#F5D7C1] font-semibold text-[#A7471D]">
-                  {getInitials(
-                    `${currentUser?.firstName || "Y"} ${
-                      currentUser?.lastName || "U"
-                    }`
-                  )}
-                </div>
-              )}
-
-              <input
-                value={commentText}
-                onChange={(e) => setCommentText(e.target.value)}
-                placeholder="Add a comment..."
-                className="min-w-0 flex-1 rounded-full border border-[#F0DFD1] bg-[#FCF8F1] px-5 py-3 outline-none transition focus:border-[#E85B19]"
-              />
-
-              <button
-                type="submit"
-                disabled={!commentText.trim()}
-                className="flex items-center gap-2 rounded-full bg-[#ED5B0B] px-5 py-3 font-semibold text-white transition hover:bg-[#C84618] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Send size={17} />
-                Post
-              </button>
-            </form>
-
-            {/* Comment list */}
-            <div className="divide-y divide-[#F0DFD1]">
-              {sortedComments.length > 0 ? (
-                sortedComments.map((comment) => {
-                  const commentUser = getCommentUser(comment);
-                  const name =
-                    `${commentUser.firstName || ""} ${
-                      commentUser.lastName || ""
-                    }`.trim() || "User";
-
-                  return (
-                    <div
-                      key={comment._id}
-                      className="flex gap-3 py-5"
-                    >
-                      {commentUser.profileImage ? (
-                        <img
-                          src={commentUser.profileImage}
-                          alt={name}
-                          className="h-11 w-11 flex-shrink-0 rounded-full object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-[#F5D7C1] text-sm font-semibold text-[#A7471D]">
-                          {getInitials(name)}
-                        </div>
-                      )}
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-3">
-                          <h4 className="font-semibold">{name}</h4>
-                          <span className="text-xs text-[#82756B]">
-                            {/* {formatDate(comment.split('-').slice(0,3).join('-'))} */}
-                          {formatDate(comment.split('-').slice(0, 3).join('-'))}
-                          </span>
-                        </div>
-
-                        <p className="mt-1 break-words text-[#59483F]">
-                          {getCommentText(comment)}
-                        </p>
-
-                        <button className="mt-2 flex items-center gap-1 text-sm font-medium text-[#E85B19] hover:underline">
-                          <Heart size={15} />
-                          {comment.likes?.length || 0}
-                          <span className="ml-2 text-[#74675D]">Reply</span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })
-              ) : (
-                <p className="py-8 text-center text-sm text-[#82756B]">
-                  No comments yet. Be the first to comment!
+                <p className="mt-1 text-sm font-medium text-[#D5C7E0]">
+                    Artist & Creator
                 </p>
-              )}
-            </div>
-          </div>
 
-          {/* Related artworks */}
-          <aside className="rounded-2xl border border-[#F0DFD1] bg-white p-5 shadow-sm">
-            <div className="mb-5 flex items-center justify-between gap-2">
-              <h2 className="font-serif text-xl font-bold">
-                Related Artworks
-              </h2>
-
-              <button
-                onClick={() => navigate("/explore")}
-                className="flex items-center gap-1 text-sm font-semibold text-[#E85B19] hover:underline"
-              >
-                View All <ArrowRight size={15} />
-              </button>
+                <p className="mt-3 text-lg text-[#E8E0F0]">
+                    Creating art, sharing inspiration.
+                </p>
             </div>
 
-            {relatedArtworks.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3">
-                {relatedArtworks.map((item) => (
-                  <button
-                    key={item._id}
-                    onClick={() => handleRelatedClick(item)}
-                    className="group min-w-0 text-left"
-                  >
-                    <div className="overflow-hidden rounded-xl bg-[#FCF8F1]">
-                      <img
-                        src={item.imageUrl}
-                        alt={item.title}
-                        className="h-28 w-full object-cover transition duration-300 group-hover:scale-105"
-                      />
-                    </div>
+            {/* Upload Section */}
+            <div className="w-full md:w-auto md:min-w-[330px]
+                border-t border-[#62566F] pt-6
+                md:border-t-0 md:border-l md:pt-0 md:pl-8">
 
-                    <h3 className="mt-2 truncate text-sm font-semibold group-hover:text-[#E85B19]">
-                      {item.title}
-                    </h3>
+                <h3 className="font-semibold text-[#F5F0FA]">
+                    Update Profile Image
+                </h3>
 
-                    <span className="mt-1 flex items-center gap-1 text-xs text-[#74675D]">
-                      <Heart size={14} className="text-[#E85B19]" />
-                      {Array.isArray(item.likes)
-                        ? item.likes.length
-                        : item.likes || 0}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p className="py-5 text-center text-sm text-[#82756B]">
-                No related artworks available.
-              </p>
-            )}
-          </aside>
-        </section>
-      </main>
+                <p className="mt-2 text-sm text-[#A9A1B5]">
+                    JPG, PNG or WebP (Max 5 MB)
+                </p>
 
-      {/* Full-size image modal */}
-      {showFullImage && galleryImages[activeImage] && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
-          onClick={() => setShowFullImage(false)}
-        >
-          <button
-            onClick={() => setShowFullImage(false)}
-            className="absolute right-5 top-5 rounded-full bg-white/15 p-3 text-white hover:bg-[#E85B19]"
-            aria-label="Close image"
-          >
-            <X size={24} />
-          </button>
+                <div className="mt-5 flex flex-wrap gap-3">
 
-          <img
-            src={galleryImages[activeImage]}
-            alt={artwork.title}
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] max-w-full rounded-lg object-contain"
-          />
+                    <button
+                        type="button"
+                        onClick={() => fileRef.current?.click()}
+                        className="flex items-center gap-2 rounded-xl
+                        bg-[#804DA9] px-5 py-3 font-medium
+                        text-white transition hover:bg-[#9561BD]"
+                    >
+                        <Upload size={18} />
+                        Upload Image
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={handleRemove}
+                        className="flex items-center gap-2 rounded-xl
+                        border border-[#A99AB8] px-5 py-3
+                        text-[#F5F0FA] transition
+                        hover:bg-[#332B40]"
+                    >
+                        <Trash2 size={18} />
+                        Remove
+                    </button>
+
+                </div>
+            </div>
         </div>
-      )}
-    </div>
-  );
-};
+    );
+}
 
-export default ArtworkDetails;
+export default ProfileImageUpload;
 
 
 

@@ -15,7 +15,7 @@ import ChangePassword from './component/Profile/ChangePassword'
 import Home from './component/common/Home'
 import PageDetails from './component/common/PageDetails'
 //import UploadArt from './component/pages/UploadArt'
-
+import ExplorePage from './component/Explore/ExplorePage'
 
 function App() {
  
@@ -36,6 +36,8 @@ function App() {
 <Route path='/' element={<Home/>}/>
 <Route path='/pagesDetails/:id' element={<PageDetails/>}/>
 {/* <Route path='/upload' element={<UploadArt/>}/> */}
+<Route path='/explore' element={<ExplorePage/>}/>
+
 </Routes>
 
     </div>

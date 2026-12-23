@@ -215,7 +215,8 @@
 
 
 import React, { useState } from "react";
-import LoIcon from "../../assets/login.png";
+//import LoIcon from "../../assets/login.png";
+import LoIcon from "../../assets/Login.png";
 import {
   Palette,
   UsersRound,

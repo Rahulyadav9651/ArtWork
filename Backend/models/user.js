@@ -23,6 +23,14 @@ const userschema= new mongoose.Schema({
     required:true,
     trim:true,
     },
+    imageUrl:{
+  type:String
+    },
+
+    imagePublicId:
+ { 
+     type: String
+ },
 
     token:{
 type:String,

@@ -52,7 +52,7 @@ const {token}= useSelector((state)=>state.auth)
 
   // Add tag
   const addTag = () => {
-    const newTag = tagInput.trim().replace(/^#/, "");
+    const newTag = tagInput.trim().replace(/^#/, "#");
     if (!newTag) return;
 
     if (tags.some((tag) => tag.toLowerCase() === newTag.toLowerCase())) {

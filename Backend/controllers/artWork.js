@@ -4,6 +4,9 @@ import Artwork , { CATEGORIES } from "../models/artWork.js";
 import { uploadImageToCloudinary } from "../utils/mailTemplate/imageUploader.js";
 import mongoose from "mongoose";
 import Comment from "../models/comment.js";
+import artWork from "../models/artWork.js";
+import { cloudinary } from "../config/cloudinary.js";
+
 
 const parseTags = (tags) => {
   if (!tags) return [];
@@ -91,35 +94,96 @@ export const createArtWork = async (req, res) => {
 
 
 
-export const getLatestArt = async (req, res)=>{
+// export const getLatestArt = async (req, res)=>{
 
-    try{
+//     try{
 
-        const artwork= await Artwork.find().select("title description imageUrl artist tags likes category").populate("artist","firstName lastName").sort({createdAt:-1}).lean();
+//         const artwork= await Artwork.find().select("title description imageUrl artist tags likes category").populate("artist","firstName lastName image").sort({createdAt:-1}).lean();
 
-        return res.status(200).json({
-            success:true,
-            message:"New data fetch succss",
-            artwork,
-        })
+//         return res.status(200).json({
+//             success:true,
+//             message:"New data fetch succss",
+//             artwork,
+//         })
 
-    }
+//     }
 
-    catch(error){
- console.error("getArtworks error:", error);
-    return res.status(500).json({ success: false, message: "Failed to fetch artworks" });
+//     catch(error){
+//  console.error("getArtworks error:", error);
+//     return res.status(500).json({ success: false, message: "Failed to fetch artworks" });
 
-    }
+//     }
 
 
-}
+// }
+
+export const getLatestArt = async (req, res) => {
+  try {
+    // Fetch latest artworks
+    const artworks = await Artwork.find()
+      .select("title description imageUrl artist tags likes category")
+      .populate("artist", "firstName lastName image")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    // Get all artwork IDs
+    const artworkIds = artworks.map((art) => art._id);
+
+    // Count comments for each artwork
+    const commentCounts = await Comment.aggregate([
+      {
+        $match: {
+          artwork: { $in: artworkIds },
+        },
+      },
+      {
+        $group: {
+          _id: "$artwork",
+          commentsCount: { $sum: 1 },
+        },
+      },
+    ]);
+
+    // Create a map of artwork ID and comment count
+    const commentCountMap = new Map(
+      commentCounts.map((item) => [
+        item._id.toString(),
+        item.commentsCount,
+      ])
+    );
+
+    // Add commentsCount to every artwork
+    const updatedArtworks = artworks.map((art) => ({
+      ...art,
+      commentsCount: commentCountMap.get(art._id.toString()) || 0,
+    }));
+
+    return res.status(200).json({
+      success: true,
+      message: "Latest artworks fetched successfully",
+      artwork: updatedArtworks,
+    });
+
+  } catch (error) {
+    console.error("getArtworks error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch artworks",
+    });
+  }
+};
+
+
 
 
 export const getArtworksByCategory = async(req, res)=>{
 
     try{
 
-        const {category}= req.body;
+      //  const {category}= req.body;
+         const { category } = req.query;
+      // console.log("category", category)
 // Match the category case-insensitively against the allowed list
     const validCategory = CATEGORIES.find(
       (c) => c.toLowerCase() === category.trim().toLowerCase()
@@ -132,7 +196,7 @@ export const getArtworksByCategory = async(req, res)=>{
       });
     }
 
-    const categoryArtWork= await Artwork.find({category:validCategory}).select("title description imageUrl artist tags likes").populate("artist","firstname lastName").sort({createdAt:-1}).lean();
+    const categoryArtWork= await Artwork.find({category:validCategory}).select("title description imageUrl artist tags likes").populate("artist","firstName lastName image").sort({createdAt:-1}).lean();
 
 return res.status(200).json({
     success:true,
@@ -626,7 +690,7 @@ export const getArtId = async (req, res) => {
 
     const art = await Artwork.findById(id).select(
       "title description  category imageUrl artist tags likes"
-    ).populate("artist", "firstName lastName").sort({createdAt:-1}).lean();
+    ).populate("artist", "firstName lastName image").sort({createdAt:-1}).lean();
 
     if (!art) {
       return res.status(404).json({
@@ -685,4 +749,125 @@ export const getArybyArtist = async (req, res) => {
     });
   }
 };
+
+
+
+export const fetchAllCategory = async (req, res) => {
+  try {
+    const categoryDetails = await Artwork.aggregate([
+      {
+        $group: {
+          _id: "$category",
+          artwork: { $first: "$$ROOT" }
+        }
+      },
+      {
+        $project: {
+          _id: 0,
+          category: "$_id",
+          imageUrl: "$artwork.imageUrl"
+        }
+      }
+    ]);
+
+    if (categoryDetails.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "No categories found"
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: categoryDetails
+    });
+
+  } catch (error) {
+    console.error("Error fetching categories:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not fetch categories"
+    });
+  }
+};
+
+
+export const getMostLikedArtworks = async (req, res) => {
+  try {
+    const artworks = await Artwork.aggregate([
+      {
+        $addFields: {
+          likesCount: {
+            $size: {
+              $cond: [
+                { $isArray: "$likes" },
+                "$likes",
+                [],
+              ],
+            },
+          },
+        },
+      },
+      {
+        $sort: {
+          likesCount: -1,
+          createdAt: -1,
+        },
+      },
+      {
+        $limit: 20,
+      },
+    ]);
+
+    const populatedArtworks = await Artwork.populate(artworks, {
+      path: "artist",
+      select: "firstName lastName image ",
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Most liked artworks fetched successfully",
+      data: populatedArtworks,
+    });
+
+  } catch (error) {
+    console.error("MOST LIKED ARTWORK ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch most liked artworks",
+    });
+  }
+};
+
+
+
+
+export const getOldArt = async (req, res) => {
+  try {
+    const artdata = await Artwork.find()
+      .select("title imageUrl likes artist createdAt")
+      .populate("artist", "firstName lastName image")
+      .sort({ createdAt: 1 })
+      .limit(20)
+      .lean();
+
+    return res.status(200).json({
+      success: true,
+      message: "Oldest artworks fetched successfully",
+      data: artdata,
+    });
+  } catch (error) {
+    console.error("getOldestart error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch oldest artworks",
+    });
+  }
+};
+
+
+
 

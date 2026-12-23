@@ -7,6 +7,8 @@ import {ArrowRight,Sparkles } from "lucide-react"
 import {useDispatch, useSelector} from "react-redux"
 //import Footer from '../pages/Footer'
 import Footer from '../pages/Footer'
+import { setLatestdata } from '../../Slices/slice/arworkSlice'
+
 const Home = () => {
 const dispatch= useDispatch();
 const [latestData, setLatestData]= useState([]);
@@ -23,6 +25,7 @@ const [visibleCount, setVisibleCount]= useState(20);
     console.log("LATEST ARTWORKS:", data);
 
     setLatestData(data);
+    dispatch(setLatestdata(data));
   };
 
   fetchLatestArt();

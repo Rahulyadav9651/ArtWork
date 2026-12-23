@@ -36,7 +36,9 @@ const PageDetails = () => {
   const artistId = cardDetails?.artist?._id;
 
   const {commentCount}= useSelector((state)=>state.art);
-  console.log("count",commentCount)
+ 
+console.log("artistId", cardDetails)
+
   // Fetch artwork details
   useEffect(() => {
     if (!id) return;
@@ -191,7 +193,11 @@ const PageDetails = () => {
         await navigator.clipboard.writeText(url);
         alert("Link copied!");
       }
-    } catch (error) {
+    } 
+    
+    
+    
+    catch (error) {
       if (error.name !== "AbortError") {
         console.error("Share failed:", error);
       }
@@ -277,9 +283,9 @@ const PageDetails = () => {
 
           {/* Artist Details */}
           <div className="mt-6 flex items-center gap-3 rounded-xl bg-[#FDEBD9] p-3">
-            {cardDetails.artist?.profileImage ? (
+            {cardDetails.artist?.image ? (
               <img
-                src={cardDetails.artist.profileImage}
+                src={cardDetails.artist.image}
                 alt="Artist"
                 className="h-12 w-12 rounded-full object-cover"
               />
